@@ -91,11 +91,11 @@ export function ProgressPage() {
               return (
                 <article className="progress-subject-row" key={subject}>
                   <div className="progress-subject-top">
-                    <SubjectTag subject={subject} />
+                    <SubjectTag subject={subject} label={item.label} />
                     <div className="progress-subject-name"><strong>{item.label}</strong><span>{item.completed} of {item.total} completed{item.overdue ? ` · ${item.overdue} overdue` : ""}</span></div>
                     <strong className="progress-subject-percent">{percentage}%</strong>
                   </div>
-                  <div className="progress-track"><span style={{ width: `${percentage}%`, background: subjectColors[subject] }} /></div>
+                  <div className="progress-track"><span style={{ width: `${percentage}%`, background: subjectColors[subject] || "var(--mint)" }} /></div>
                 </article>
               );
             })}

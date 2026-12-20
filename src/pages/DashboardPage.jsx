@@ -64,7 +64,7 @@ export function DashboardPage() {
           <PlanCallout />
           <div className="welcome-strip">
             <div className="welcome-strip-icon"><CalendarCheck2 size={20} /></div>
-            <div><strong>40 thoughtful starting points</strong><span>Across DSA, databases, full-stack development, and agentic AI.</span></div>
+            <div><strong>A syllabus that fits you</strong><span>Choose built-in subjects or add your own topics and tasks.</span></div>
             <Link to="/syllabus" className="text-link">Explore the syllabus <ArrowRight size={15} /></Link>
           </div>
         </div>
@@ -144,8 +144,8 @@ export function DashboardPage() {
                   const percentage = progress.total ? Math.round((progress.completed / progress.total) * 100) : 0;
                   return (
                     <div className="subject-progress-item" key={subject}>
-                      <div className="subject-progress-top"><div><SubjectTag subject={subject} /><span>{progress.label}</span></div><strong>{progress.completed}<small>/{progress.total}</small></strong></div>
-                      <div className="progress-track"><span style={{ width: `${percentage}%`, background: subjectColors[subject] }} /></div>
+                      <div className="subject-progress-top"><div><SubjectTag subject={subject} label={progress.label} /><span>{progress.label}</span></div><strong>{progress.completed}<small>/{progress.total}</small></strong></div>
+                      <div className="progress-track"><span style={{ width: `${percentage}%`, background: subjectColors[subject] || "var(--mint)" }} /></div>
                     </div>
                   );
                 })}
@@ -159,7 +159,7 @@ export function DashboardPage() {
             <div className="up-next-grid">
               {nextTasks.slice(0, 3).map((task) => (
                 <Link className="up-next-card" to="/tasks" key={task.assignmentId}>
-                  <div className="up-next-top"><SubjectTag subject={task.subject} /><span>Due {formatDate(task.dueDate)}</span></div>
+                  <div className="up-next-top"><SubjectTag subject={task.subject} label={task.subjectLabel} /><span>Due {formatDate(task.dueDate)}</span></div>
                   <strong>{task.title}</strong><span>{task.topic} · {task.id}</span>
                 </Link>
               ))}

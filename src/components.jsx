@@ -99,8 +99,10 @@ export function EmptyState({ icon: Icon = CheckCircle2, title, description, acti
   );
 }
 
-export function SubjectTag({ subject }) {
-  return <span className={`subject-tag subject-${subject.toLowerCase()}`}>{subject}</span>;
+export function SubjectTag({ subject, label }) {
+  const isCustom = subject.startsWith("CUSTOM-");
+  const customLabel = label?.trim().split(/\s+/).map((part) => part[0]).join("").slice(0, 4).toUpperCase() || "CUSTOM";
+  return <span className={`subject-tag ${isCustom ? "subject-custom" : `subject-${subject.toLowerCase()}`}`}>{isCustom ? customLabel : subject}</span>;
 }
 
 export function formatDate(value, options = {}) {
@@ -120,7 +122,7 @@ export function PlanCallout({ compact = false }) {
       <div className="plan-callout-copy">
         <span className="eyebrow">YOUR NEXT STEP</span>
         <h3>Turn your syllabus into a plan</h3>
-        <p>Pick a daily pace. PlaceTrack will map all 40 starter tasks onto your calendar.</p>
+        <p>Choose your subjects and tasks, then PlaceTrack will map them onto your calendar.</p>
       </div>
       <Link to="/syllabus" className="button button-primary">Build my plan <ArrowUpRight size={16} /></Link>
       {!compact && <ArrowDown className="callout-decoration" size={44} />}

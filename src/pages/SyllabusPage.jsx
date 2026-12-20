@@ -1,16 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ArrowRight, BookOpenCheck, Check, ChevronDown, ChevronRight, CircleCheck, Filter, Heart, Search, Sparkles, X } from "lucide-react";
+import { ArrowRight, BookOpenCheck, Check, ChevronDown, ChevronRight, CircleCheck, Filter, Heart, Plus, Search, Sparkles, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { api, getErrorMessage } from "../api.js";
 import { EmptyState, ErrorState, LoadingState, PageIntro, SubjectTag } from "../components.jsx";
-
-const subjectOrder = ["DSA", "DBMS", "MERN", "AI"];
-const subjectDescriptions = {
-  DSA: "Get comfortable with the patterns that power technical interviews.",
-  DBMS: "Build intuition for the systems that keep application data reliable.",
-  MERN: "Connect modern interfaces, APIs, and persistent data.",
-  AI: "Explore the building blocks of safe, useful AI agents."
-};
 
 function todayKey() {
   const parts = new Intl.DateTimeFormat("en", {
@@ -30,8 +22,17 @@ export function SyllabusPage() {
   const [query, setQuery] = useState("");
   const [subjectFilter, setSubjectFilter] = useState("all");
   const [favoriteOnly, setFavoriteOnly] = useState(false);
-  const [openSections, setOpenSections] = useState(subjectOrder);
+  const [openSections, setOpenSections] = useState([]);
   const [savingFavorite, setSavingFavorite] = useState("");
+  const [savingSubject, setSavingSubject] = useState("");
+  const [subjectModalOpen, setSubjectModalOpen] = useState(false);
+  const [subjectName, setSubjectName] = useState("");
+  const [subjectError, setSubjectError] = useState("");
+  const [subjectBusy, setSubjectBusy] = useState(false);
+  const [addingTaskFor, setAddingTaskFor] = useState("");
+  const [taskDraft, setTaskDraft] = useState({ topic: "", title: "", description: "" });
+  const [taskError, setTaskError] = useState("");
+  const [taskBusy, setTaskBusy] = useState(false);
   const [planModalOpen, setPlanModalOpen] = useState(false);
   const [dailyTarget, setDailyTarget] = useState(3);
   const [startDate, setStartDate] = useState(todayKey());
@@ -49,6 +50,9 @@ export function SyllabusPage() {
   }, []);
 
   useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    if (syllabus) setOpenSections(syllabus.subjects.map((subject) => subject.id));
+  }, [syllabus]);
 
   const filteredTasks = useMemo(() => {
     if (!syllabus) return [];
@@ -61,12 +65,20 @@ export function SyllabusPage() {
     });
   }, [favoriteOnly, query, subjectFilter, syllabus]);
 
-  const groupedTasks = useMemo(() => subjectOrder.map((subject) => ({
-    subject,
-    label: filteredTasks.find((task) => task.subject === subject)?.subjectLabel ||
-      syllabus?.tasks.find((task) => task.subject === subject)?.subjectLabel,
-    tasks: filteredTasks.filter((task) => task.subject === subject)
-  })).filter((group) => group.tasks.length), [filteredTasks, syllabus]);
+  const groupedTasks = useMemo(() => {
+    if (!syllabus) return [];
+    return syllabus.subjects.map((subject) => ({
+      ...subject,
+      tasks: filteredTasks.filter((task) => task.subject === subject.id)
+    })).filter((group) =>
+      group.tasks.length ||
+      (!query && !favoriteOnly && (subjectFilter === "all" || subjectFilter === group.id))
+    );
+  }, [favoriteOnly, filteredTasks, query, subjectFilter, syllabus]);
+
+  const includedTaskCount = syllabus
+    ? syllabus.tasks.filter((task) => syllabus.subjects.find((subject) => subject.id === task.subject)?.included).length
+    : 0;
 
   const toggleFavorite = async (task) => {
     if (savingFavorite) return;
@@ -84,6 +96,61 @@ export function SyllabusPage() {
       setError(getErrorMessage(requestError));
     } finally {
       setSavingFavorite("");
+    }
+  };
+
+  const toggleSubject = async (subject) => {
+    setSavingSubject(subject.id);
+    setError("");
+    try {
+      const result = await api(`/subjects/${encodeURIComponent(subject.id)}/selection`, {
+        method: "PATCH",
+        body: { included: !subject.included }
+      });
+      setSyllabus((current) => ({
+        ...current,
+        subjects: current.subjects.map((item) => item.id === subject.id ? { ...item, included: result.included } : item)
+      }));
+    } catch (requestError) {
+      setError(getErrorMessage(requestError));
+    } finally {
+      setSavingSubject("");
+    }
+  };
+
+  const createSubject = async (event) => {
+    event.preventDefault();
+    setSubjectBusy(true);
+    setSubjectError("");
+    try {
+      const result = await api("/subjects", { method: "POST", body: { name: subjectName } });
+      setSyllabus((current) => ({ ...current, subjects: [...current.subjects, result.subject] }));
+      setOpenSections((current) => [...current, result.subject.id]);
+      setSubjectName("");
+      setSubjectModalOpen(false);
+    } catch (requestError) {
+      setSubjectError(getErrorMessage(requestError));
+    } finally {
+      setSubjectBusy(false);
+    }
+  };
+
+  const createTask = async (event, subject) => {
+    event.preventDefault();
+    setTaskBusy(true);
+    setTaskError("");
+    try {
+      const result = await api(`/subjects/${encodeURIComponent(subject.id)}/tasks`, {
+        method: "POST",
+        body: taskDraft
+      });
+      setSyllabus((current) => ({ ...current, tasks: [...current.tasks, result.task] }));
+      setTaskDraft({ topic: "", title: "", description: "" });
+      setAddingTaskFor("");
+    } catch (requestError) {
+      setTaskError(getErrorMessage(requestError));
+    } finally {
+      setTaskBusy(false);
     }
   };
 
@@ -133,7 +200,7 @@ export function SyllabusPage() {
       <PageIntro
         eyebrow="YOUR LEARNING MAP"
         title={<>A little structure.<br className="mobile-break" /> <span className="serif-accent">A lot more clarity.</span></>}
-        description="Forty useful starting points, thoughtfully grouped. Explore what’s ahead and make it your own."
+        description="Choose the subjects that matter to you, add your own topics, and build a plan at your pace."
         action={!syllabus.hasPlan ? (
           <button className="button button-primary" onClick={() => { setPlanModalOpen(true); setPreview(null); setPlanError(""); }}>
             <Sparkles size={16} /> Build my plan
@@ -146,7 +213,7 @@ export function SyllabusPage() {
       {!syllabus.hasPlan && (
         <div className="syllabus-banner">
           <div className="syllabus-banner-icon"><BookOpenCheck size={21} /></div>
-          <div><strong>Make the syllabus work for you.</strong><span>Choose your start date and a daily pace. We’ll spread every task across your calendar.</span></div>
+          <div><strong>Make the syllabus work for you.</strong><span>Choose which subjects to include, add your own, then set a daily pace for your tasks.</span></div>
           <button className="button button-outline button-small" onClick={() => { setPlanModalOpen(true); setPreview(null); }}>Set my pace <ArrowRight size={14} /></button>
         </div>
       )}
@@ -161,28 +228,40 @@ export function SyllabusPage() {
           <Filter size={15} />
           <select aria-label="Filter by subject" value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)}>
             <option value="all">All subjects</option>
-            {subjectOrder.map((subject) => <option value={subject} key={subject}>{subject}</option>)}
+            {syllabus.subjects.map((subject) => <option value={subject.id} key={subject.id}>{subject.label}</option>)}
           </select>
         </div>
+        {!syllabus.hasPlan && (
+          <button className="button button-outline button-small add-subject-button" onClick={() => { setSubjectModalOpen(true); setSubjectError(""); }}>
+            <Plus size={14} /> Add subject
+          </button>
+        )}
         <button className={`favorite-filter ${favoriteOnly ? "favorite-filter-active" : ""}`} onClick={() => setFavoriteOnly(!favoriteOnly)} aria-pressed={favoriteOnly}>
           <Heart size={15} fill={favoriteOnly ? "currentColor" : "none"} /> Favorites
         </button>
         <span className="syllabus-count">{visibleCount} <span>of {syllabus.tasks.length} tasks</span></span>
       </div>
 
-      {visibleCount ? (
+      {groupedTasks.length ? (
         <div className="subject-groups">
-          {groupedTasks.map(({ subject, label, tasks }) => {
-            const isOpen = openSections.includes(subject) || Boolean(query) || subjectFilter !== "all" || favoriteOnly;
+          {groupedTasks.map((subject) => {
+            const { id, label, description, isPreset, included, tasks } = subject;
+            const isOpen = openSections.includes(id) || Boolean(query) || subjectFilter !== "all" || favoriteOnly;
             return (
-              <section className={`subject-group subject-group-${subject.toLowerCase()}`} key={subject}>
-                <button className="subject-group-header" aria-expanded={isOpen} onClick={() => setOpenSections((current) => current.includes(subject) ? current.filter((item) => item !== subject) : [...current, subject])}>
-                  <div className="subject-group-title">
-                    <SubjectTag subject={subject} />
-                    <span><strong>{label}</strong><small>{subjectDescriptions[subject]}</small></span>
-                  </div>
-                  <div className="subject-group-meta"><span>{tasks.length} {tasks.length === 1 ? "task" : "tasks"}</span>{isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}</div>
-                </button>
+              <section className={`subject-group subject-group-${id.toLowerCase()}`} key={id}>
+                <div className="subject-group-header">
+                  <button className="subject-group-collapse" aria-expanded={isOpen} onClick={() => setOpenSections((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])}>
+                    <div className="subject-group-title">
+                      <SubjectTag subject={id} label={label} />
+                      <span><strong>{label}</strong><small>{description || (isPreset ? "" : "Your custom subject")}</small></span>
+                    </div>
+                    <div className="subject-group-meta"><span>{tasks.length} {tasks.length === 1 ? "task" : "tasks"}</span>{isOpen ? <ChevronDown size={18} /> : <ChevronRight size={18} />}</div>
+                  </button>
+                  <label className="subject-inclusion">
+                    <input type="checkbox" checked={included} disabled={syllabus.hasPlan || savingSubject === id} onChange={() => toggleSubject(subject)} />
+                    <span>Include</span>
+                  </label>
+                </div>
                 {isOpen && (
                   <div className="syllabus-task-list">
                     {tasks.map((task) => (
@@ -195,6 +274,25 @@ export function SyllabusPage() {
                         <div className="syllabus-task-status">{task.isFavorite && <span className="saved-label"><Check size={12} /> Saved</span>}</div>
                       </article>
                     ))}
+                    {!tasks.length && <p className="subject-empty-note">No tasks yet. Add the first one to this subject.</p>}
+                    {!isPreset && !syllabus.hasPlan && (
+                      addingTaskFor === id ? (
+                        <form className="custom-task-form" onSubmit={(event) => createTask(event, subject)}>
+                          <label className="field"><span>Topic</span><input maxLength={80} required value={taskDraft.topic} onChange={(event) => setTaskDraft((current) => ({ ...current, topic: event.target.value }))} placeholder="e.g. Linear algebra" /></label>
+                          <label className="field"><span>Task title</span><input maxLength={120} required value={taskDraft.title} onChange={(event) => setTaskDraft((current) => ({ ...current, title: event.target.value }))} placeholder="e.g. Review vector spaces" /></label>
+                          <label className="field"><span>What will you work on?</span><textarea maxLength={1000} required rows={3} value={taskDraft.description} onChange={(event) => setTaskDraft((current) => ({ ...current, description: event.target.value }))} placeholder="Describe the task you want to complete." /></label>
+                          {taskError && <div className="form-alert" role="alert">{taskError}</div>}
+                          <div className="custom-task-actions">
+                            <button type="button" className="button button-outline button-small" disabled={taskBusy} onClick={() => { setAddingTaskFor(""); setTaskError(""); }}>Cancel</button>
+                            <button type="submit" className="button button-primary button-small" disabled={taskBusy}>{taskBusy ? "Saving…" : "Add task"}</button>
+                          </div>
+                        </form>
+                      ) : (
+                        <button className="text-link add-task-link" onClick={() => { setAddingTaskFor(id); setTaskError(""); }}>
+                          <Plus size={14} /> Add task
+                        </button>
+                      )
+                    )}
                   </div>
                 )}
               </section>
@@ -228,7 +326,7 @@ export function SyllabusPage() {
                     <select className="pace-select" value={dailyTarget} onChange={(event) => setDailyTarget(Number(event.target.value))}>
                       {[1, 2, 3, 4, 5].map((number) => <option value={number} key={number}>{number} {number === 1 ? "task" : "tasks"} a day</option>)}
                     </select>
-                    <small className="field-hint">40 tasks total · weekends included in your schedule</small>
+                    <small className="field-hint">{includedTaskCount} included tasks · weekends included in your schedule</small>
                   </label>
                   <label className="field">
                     <span>Start date</span>
@@ -256,7 +354,7 @@ export function SyllabusPage() {
                   {preview.days.slice(0, 4).map((day) => (
                     <div className="preview-day" key={day.date}>
                       <span>{new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${day.date}T12:00:00Z`))}</span>
-                      <div>{day.tasks.map((task) => <SubjectTag subject={task.subject} key={task.id} />)}</div>
+                      <div>{day.tasks.map((task) => <SubjectTag subject={task.subject} label={task.subjectLabel} key={task.id} />)}</div>
                       <small>{day.tasks.length} tasks</small>
                     </div>
                   ))}
@@ -270,6 +368,27 @@ export function SyllabusPage() {
                 <span className="preview-footnote">Your plan is personal to you. You can track every task and completion.</span>
               </>
             )}
+          </section>
+        </div>
+      )}
+      {subjectModalOpen && (
+        <div className="modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !subjectBusy) setSubjectModalOpen(false); }}>
+          <section className="plan-modal subject-modal" role="dialog" aria-modal="true" aria-labelledby="subject-modal-title">
+            <button className="modal-close icon-button" onClick={() => setSubjectModalOpen(false)} aria-label="Close add subject dialog"><X size={19} /></button>
+            <div className="modal-mark"><BookOpenCheck size={21} /></div>
+            <span className="eyebrow">YOUR LEARNING MAP</span>
+            <h2 id="subject-modal-title">Add a subject.</h2>
+            <p className="modal-description">Give it a name, then add the topics and tasks you want to study.</p>
+            <form onSubmit={createSubject}>
+              <label className="field">
+                <span>Subject name</span>
+                <input autoFocus maxLength={80} required value={subjectName} onChange={(event) => setSubjectName(event.target.value)} placeholder="e.g. Operating Systems" />
+              </label>
+              {subjectError && <div className="form-alert" role="alert">{subjectError}</div>}
+              <button type="submit" className="button button-primary modal-submit" disabled={subjectBusy}>
+                {subjectBusy ? "Adding…" : "Add subject"} <Plus size={16} />
+              </button>
+            </form>
           </section>
         </div>
       )}

@@ -252,6 +252,7 @@ a { color: inherit; text-decoration: none; }
 .subject-dbmS, .subject-dbms { background: #fbefeb; color: #b7735d; }
 .subject-mern { background: #edf2f8; color: #6484a6; }
 .subject-ai { background: #f8f1df; color: #9c7f38; }
+.subject-custom { max-width: 130px; overflow: hidden; background: #eef0fa; color: #6b70a4; text-overflow: ellipsis; white-space: nowrap; }
 .progress-track { height: 5px; overflow: hidden; border-radius: 10px; background: #f0f3ef; }
 .progress-track > span { display: block; height: 100%; border-radius: inherit; transition: width .4s ease; }
 .subject-card-footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-top: 15px; margin-top: 18px; border-top: 1px solid #edf0ed; }
@@ -283,6 +284,7 @@ a { color: inherit; text-decoration: none; }
 .search-clear { display: grid; width: 23px; height: 23px; flex: 0 0 auto; place-items: center; border: 0; border-radius: 50%; background: #f1f4f1; color: #76847c; }
 .filter-control { display: flex; height: 40px; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid #e5eae5; border-radius: 9px; background: white; color: #87948b; }
 .filter-control select { max-width: 120px; border: 0; outline: 0; background: transparent; color: #586760; font-size: 10px; }
+.add-subject-button { flex: 0 0 auto; }
 .favorite-filter { display: flex; height: 38px; align-items: center; gap: 7px; padding: 0 10px; border: 1px solid #e5eae5; border-radius: 9px; background: white; color: #75827b; font-size: 10px; font-weight: 600; }
 .favorite-filter:hover, .favorite-filter-active { border-color: #e9c2b9; background: #fff6f3; color: #b66f5f; }
 .syllabus-count { margin-left: auto; color: #526159; font-size: 10px; font-weight: 700; white-space: nowrap; }
@@ -291,13 +293,25 @@ a { color: inherit; text-decoration: none; }
 .subject-group { min-width: 0; overflow: hidden; border: 1px solid #e7ece7; border-radius: 13px; background: #fff; }
 .subject-group-header { display: flex; width: 100%; min-height: 81px; align-items: center; justify-content: space-between; gap: 10px; padding: 13px 16px; border: 0; background: #fff; text-align: left; }
 .subject-group-header:hover { background: #fbfcfa; }
+.subject-group-collapse { display: flex; min-width: 0; flex: 1; align-items: center; justify-content: space-between; gap: 10px; padding: 0; border: 0; background: transparent; text-align: left; }
 .subject-group-title { display: flex; min-width: 0; align-items: center; gap: 11px; }
 .subject-group-title > span:last-child { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .subject-group-title strong { overflow: hidden; color: #384940; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .subject-group-title small { overflow: hidden; color: #919b95; font-size: 9px; line-height: 1.35; text-overflow: ellipsis; }
 .subject-group-meta { display: flex; align-items: center; gap: 8px; color: #98a29c; font-size: 9px; white-space: nowrap; }
 .subject-group-meta svg { color: #86948b; }
+.subject-inclusion { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; color: #718078; font-size: 9px; white-space: nowrap; }
+.subject-inclusion input { accent-color: var(--green); }
 .syllabus-task-list { padding: 0 15px 7px; border-top: 1px solid #edf0ed; }
+.subject-empty-note { margin: 0; padding: 14px 0; color: #8e9992; font-size: 10px; }
+.add-task-link { margin: 10px 0 5px; }
+.custom-task-form { display: grid; gap: 11px; padding: 15px 0 8px; }
+.custom-task-form .field { gap: 5px; }
+.custom-task-form .field > span { font-size: 9px; }
+.custom-task-form input, .custom-task-form textarea, .subject-modal input { width: 100%; padding: 10px 11px; border: 1px solid #e3e9e3; border-radius: 8px; outline: 0; background: #fff; color: #3c4c45; font-size: 11px; }
+.custom-task-form textarea { resize: vertical; }
+.custom-task-form input:focus, .custom-task-form textarea:focus, .subject-modal input:focus { border-color: #9bb9a5; box-shadow: 0 0 0 3px #ecf5ed; }
+.custom-task-actions { display: flex; justify-content: flex-end; gap: 8px; }
 .syllabus-task { display: grid; grid-template-columns: 29px minmax(0, 1fr) 25px; align-items: start; gap: 7px; padding: 13px 0 12px; border-bottom: 1px solid #f0f2ef; }
 .syllabus-task:last-child { border-bottom: 0; }
 .syllabus-task-index { display: grid; width: 25px; height: 24px; place-items: center; border-radius: 7px; background: #f4f6f3; color: #829087; font-size: 8px; font-weight: 700; }
