@@ -15,6 +15,23 @@ function todayKey() {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
+function normalizeSyllabus(result) {
+  if (Array.isArray(result.subjects)) return result;
+
+  const subjects = [...new Map(result.tasks.map((task) => [
+    task.subject,
+    {
+      id: task.subject,
+      label: task.subjectLabel,
+      description: task.section,
+      isPreset: true,
+      included: true
+    }
+  ])).values()];
+
+  return { ...result, subjects };
+}
+
 export function SyllabusPage() {
   const navigate = useNavigate();
   const [syllabus, setSyllabus] = useState(null);
@@ -43,7 +60,7 @@ export function SyllabusPage() {
   const load = useCallback(async () => {
     setError("");
     try {
-      setSyllabus(await api("/syllabus"));
+      setSyllabus(normalizeSyllabus(await api("/syllabus")));
     } catch (requestError) {
       setError(getErrorMessage(requestError));
     }
